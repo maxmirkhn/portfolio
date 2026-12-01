@@ -1,87 +1,190 @@
-import React from "react";
-import { motion } from "framer-motion";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { FiArrowUpRight, FiCheck, FiCopy, FiGithub, FiLinkedin, FiMail, FiPhone } from "react-icons/fi";
+import { profile } from "../data/profile";
+import SectionHeading from "./ui/SectionHeading";
+import Reveal from "./ui/Reveal";
+import Magnetic from "./ui/Magnetic";
+
+// Web3Forms access key (safe to expose; it only allows sending to your inbox).
+// Set VITE_WEB3FORMS_KEY in .env.local and in Vercel → Settings → Environment Variables.
+const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY;
+
+function Field({ label, as = "input", ...props }) {
+  const Tag = as;
+  return (
+    <label className="group block">
+      <span className="label transition-colors group-focus-within:text-bone">{label}</span>
+      <Tag
+        {...props}
+        className="mt-2 w-full resize-none border-b border-white/15 bg-transparent pb-3 text-lg text-bone placeholder:text-ash focus:border-bone focus:outline-none focus-visible:outline-none transition-colors"
+      />
+    </label>
+  );
+}
 
 export default function Contact() {
+  const [state, setState] = useState("idle"); // idle | sending | sent | error
+  const [copied, setCopied] = useState(false);
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.location.href = `mailto:${profile.email}`;
+    }
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new FormData(form);
+
+    // No key configured yet → open the visitor's mail app instead.
+    if (!WEB3FORMS_KEY) {
+      const body = `${data.get("message")}\n\n— ${data.get("name")} (${data.get("email")})`;
+      window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(
+        "Portfolio enquiry from " + data.get("name"),
+      )}&body=${encodeURIComponent(body)}`;
+      return;
+    }
+
+    setState("sending");
+    data.append("access_key", WEB3FORMS_KEY);
+    data.append("subject", `Portfolio: new message from ${data.get("name")}`);
+    data.append("from_name", "Portfolio contact form");
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", { method: "POST", body: data });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.message);
+      setState("sent");
+      form.reset();
+    } catch {
+      setState("error");
+    }
+  };
+
+  const channels = [
+    { icon: FiMail, label: "Email", value: profile.email, href: `mailto:${profile.email}`, copy: true },
+    { icon: FiPhone, label: "Phone", value: profile.phone, href: `tel:${profile.phone.replace(/\s/g, "")}` },
+    { icon: FiLinkedin, label: "LinkedIn", value: "in/mohd-amir-khan", href: profile.socials.linkedin },
+    { icon: FiGithub, label: "GitHub", value: "@maxmirkhn", href: profile.socials.github },
+  ];
+
   return (
-    <section id="contact" className="py-24">
-      {/* Heading */}
-      <motion.h2
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        viewport={{ once: true }}
-        className="text-4xl md:text-5xl font-bold mb-20 text-center"
-      >
-        Get in touch
-      </motion.h2>
-      <div className="w-24 h-1.5 bg-emerald-500 mx-auto mb-16 rounded-full"></div>
+    <section id="contact" className="container-x py-28 md:py-36">
+      <SectionHeading index="06" label="Contact" title={<>Let&rsquo;s build something <span className="font-serif italic">good</span></>}>
+        Hiring for an internship or fresher role, or have a project in mind? I usually reply within a day.
+      </SectionHeading>
 
-      {/* Grid Layout */}
-      <div className="grid lg:grid-cols-2 gap-16 items-center">
-        {/* Left: Info */}
-        <div className="space-y-8">
-          <h3 className="text-3xl md:text-4xl font-black leading-tight text-white">
-            Ready to start <br/> your next project?
-          </h3>
-          <p className="text-neutral-400 text-lg leading-relaxed">
-            I'm currently looking for new opportunities. Whether you have a question or just want to say hi, I'll try my best to get back to you!
-          </p>
-
-          {/* Contact Number Card */}
-          <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[2.5rem] p-8 flex items-center gap-6 hover:border-emerald-500/30 transition-all">
-            <div className="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center text-emerald-400 text-xl">
-              <i className="fa-solid fa-phone"></i>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">Call</p>
-              <p className="text-lg font-bold text-white">+91 9792293607</p>
-            </div>
-          </div>
-
-          {/* Email Card */}
-          <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[2.5rem] p-8 flex items-center gap-6 hover:border-purple-500/30 transition-all">
-            <div className="w-12 h-12 bg-purple-500/10 rounded-2xl flex items-center justify-center text-purple-400 text-xl">
-              <i className="fa-solid fa-envelope"></i>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">Email</p>
-              <p className="text-lg font-bold text-white leading-none">
-                amir9425k@gmail.com
-              </p>
-            </div>
-          </div>
+      <div className="grid gap-16 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+        {/* channels */}
+        <div className="border-t border-white/[0.08]">
+          {channels.map((c, i) => (
+            <Reveal key={c.label} delay={i * 0.06}>
+              <div className="group flex items-center gap-4 border-b border-white/[0.08] py-5">
+                <c.icon className="shrink-0 text-smoke transition-colors group-hover:text-bone" />
+                <span className="label w-20 shrink-0">{c.label}</span>
+                <a
+                  href={c.href}
+                  target={c.href.startsWith("http") ? "_blank" : undefined}
+                  rel="noopener noreferrer"
+                  className="min-w-0 flex-1 truncate text-base text-bone transition-transform duration-500 group-hover:translate-x-1 sm:text-lg"
+                >
+                  {c.value}
+                </a>
+                {c.copy ? (
+                  <button
+                    onClick={copyEmail}
+                    className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 text-smoke transition-colors hover:border-white/40 hover:text-bone"
+                    aria-label="Copy email address"
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={copied ? "ok" : "copy"}
+                        initial={{ scale: 0.5, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.5, opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                      >
+                        {copied ? <FiCheck className="text-signal" /> : <FiCopy />}
+                      </motion.span>
+                    </AnimatePresence>
+                  </button>
+                ) : (
+                  <FiArrowUpRight className="shrink-0 text-ash transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-bone" />
+                )}
+              </div>
+            </Reveal>
+          ))}
         </div>
 
-        {/* Right: Contact Form */}
-        <form
-          className="space-y-5 bg-white/5 backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-10 md:p-12 shadow-2xl"
-          onSubmit={(e) => e.preventDefault()}
-        >
-          <div className="grid gap-5">
-            <input
-              type="text"
-              placeholder="Full Name"
-              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-base text-white placeholder-neutral-500 focus:border-emerald-500/50 focus:bg-white/10 outline-none transition-all"
-            />
-            <input
-              type="email"
-              placeholder="Email"
-              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-base text-white placeholder-neutral-500 focus:border-emerald-500/50 focus:bg-white/10 outline-none transition-all"
-            />
-          </div>
-          <textarea
-            rows="5"
-            placeholder="Your message here..."
-            className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-base text-white placeholder-neutral-500 focus:border-emerald-500/50 focus:bg-white/10 outline-none resize-none transition-all"
-          ></textarea>
+        {/* form */}
+        <Reveal delay={0.1}>
+          <div className="relative rounded-3xl border border-white/[0.08] bg-ink-900 p-6 sm:p-10">
+            <AnimatePresence mode="wait">
+              {state === "sent" ? (
+                <motion.div
+                  key="sent"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="flex min-h-[380px] flex-col items-start justify-center"
+                >
+                  <span className="grid h-12 w-12 place-items-center rounded-full bg-bone text-ink-950">
+                    <FiCheck size={20} />
+                  </span>
+                  <h3 className="mt-6 text-3xl font-medium tracking-tight">Message received.</h3>
+                  <p className="mt-2 text-smoke">Thanks for reaching out. I&rsquo;ll get back to you soon.</p>
+                  <button onClick={() => setState("idle")} className="label mt-8 text-bone underline-offset-4 hover:underline">
+                    Send another
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.form
+                  key="form"
+                  onSubmit={onSubmit}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="space-y-8"
+                >
+                  {/* honeypot for bots */}
+                  <input type="checkbox" name="botcheck" className="hidden" tabIndex={-1} autoComplete="off" />
+                  <div className="grid gap-8 sm:grid-cols-2">
+                    <Field label="Name" name="name" required placeholder="Your name" autoComplete="name" />
+                    <Field label="Email" name="email" type="email" required placeholder="you@company.com" autoComplete="email" />
+                  </div>
+                  <Field label="Message" as="textarea" name="message" rows={4} required placeholder="Tell me about the role or project…" />
 
-          <button
-            type="submit"
-            className="w-full py-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black uppercase tracking-[0.2em] text-sm hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(16,185,129,0.4)] transition-all duration-300"
-          >
-            Send Message
-          </button>
-        </form>
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <Magnetic>
+                      <button
+                        type="submit"
+                        disabled={state === "sending"}
+                        className="group inline-flex items-center gap-2 rounded-full bg-bone px-7 py-3.5 text-sm font-medium text-ink-950 transition-transform duration-300 hover:scale-[1.03] disabled:opacity-60"
+                      >
+                        {state === "sending" ? "Sending…" : "Send message"}
+                        <FiArrowUpRight className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                      </button>
+                    </Magnetic>
+                    {state === "error" && (
+                      <p className="text-sm text-smoke">
+                        Something went wrong.{" "}
+                        <a href={`mailto:${profile.email}`} className="text-bone underline underline-offset-4">
+                          Email me directly
+                        </a>
+                        .
+                      </p>
+                    )}
+                  </div>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

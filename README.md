@@ -1,16 +1,35 @@
-# React + Vite
+# Mohd Amir Khan — Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Personal portfolio built with **React 19, Vite, Tailwind CSS and Framer Motion**. Deployed on Vercel.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```bash
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # production build in dist/
+npm run lint
+```
 
-## React Compiler
+## Editing content
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+All text, projects, skills, education and certifications live in
+[`src/data/profile.js`](src/data/profile.js). Components only handle layout and animation.
 
-## Expanding the ESLint configuration
+Project screenshots go in `public/projects/` (WebP, ~1600px wide).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Contact form
+
+The form sends through [Web3Forms](https://web3forms.com). Set `VITE_WEB3FORMS_KEY`
+in `.env.local` and in Vercel's environment variables (see `.env.example`).
+Without a key, the form falls back to opening the visitor's email app.
+
+## Structure
+
+```
+src/
+  data/profile.js        site content
+  components/            Nav, Hero, Marquee, Work, BuildFlowVisual, About,
+                         Skills, Journey, Contact, Footer
+  components/ui/         shared motion helpers (Reveal, Magnetic, SectionHeading…)
+```
